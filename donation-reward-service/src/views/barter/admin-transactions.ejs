@@ -1,0 +1,504 @@
+<%- include('../partials-header', { title: 'Admin Transaksi Barter' }) %>
+
+<%
+  const transactionList = typeof transactions !== 'undefined' && transactions ? transactions : [];
+
+  function getStatusLabel(status) {
+    const labels = {
+      waiting_users_ship: 'Menunggu User Mengirim Buku',
+      received_one_book: 'Satu Buku Diterima',
+      received_both_books: 'Dua Buku Diterima',
+      shipping_to_users: 'Sedang Dikirim ke User',
+      completed: 'Selesai',
+      cancelled: 'Dibatalkan',
+      pending: 'Pending',
+      accepted: 'Barter Disepakati',
+    };
+
+    return labels[status] || normalizeStatus(status || 'waiting_users_ship');
+  }
+
+  function getStatusClass(status) {
+    if (status === 'completed') return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+    if (status === 'cancelled') return 'bg-red-50 text-red-700 border-red-100';
+    if (status === 'shipping_to_users') return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+    if (status === 'received_one_book' || status === 'received_both_books') return 'bg-blue-50 text-blue-700 border-blue-100';
+    return 'bg-amber-50 text-amber-700 border-amber-100';
+  }
+
+  function getBookImage(book) {
+    if (!book || !book.images || book.images.length === 0) return null;
+    return normalizeImageUrl(book.images[0].image_url);
+  }
+
+  const totalTransactions = transactionList.length;
+  const waitingCount = transactionList.filter(item => (item.admin_status || 'waiting_users_ship') === 'waiting_users_ship').length;
+  const receivedCount = transactionList.filter(item => ['received_one_book', 'received_both_books'].includes(item.admin_status)).length;
+  const shippingCount = transactionList.filter(item => item.admin_status === 'shipping_to_users').length;
+  const completedCount = transactionList.filter(item => item.admin_status === 'completed').length;
+%>
+
+<section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  <!-- HEADER -->
+  <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-6 md:p-7 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+      <div>
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-400 font-bold mb-2">
+          Admin LiteraSwap
+        </p>
+
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-950">
+          Kelola Transaksi Barter
+        </h1>
+
+        <p class="mt-3 text-slate-500 max-w-2xl leading-relaxed">
+          Pantau transaksi barter, verifikasi buku yang diterima LiteraPlus, input resi pengiriman, dan selesaikan proses barter.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a href="/barter-books" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition shadow-sm">
+          Lihat LiteraSwap
+        </a>
+
+        <a href="<%= process.env.LARAVEL_APP_URL || 'http://127.0.0.1:8000/admin/dashboard' %>" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition shadow-sm">
+          Kembali ke Admin Laravel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT -->
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="mb-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-5 py-4 text-sm font-semibold">
+      <%= success %>
+    </div>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 px-5 py-4 text-sm font-semibold">
+      <%= error %>
+    </div>
+  <% } %>
+
+  <!-- STATS -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="bg-white rounded-[24px] border border-slate-200 shadow-sm p-5">
+      <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-2">
+        Total
+      </p>
+
+      <h2 class="text-3xl font-bold text-slate-950">
+        <%= totalTransactions %>
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-2">
+        Semua transaksi.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-[24px] border border-amber-100 shadow-sm p-5">
+      <p class="text-xs uppercase tracking-[0.18em] text-amber-600 font-bold mb-2">
+        Menunggu
+      </p>
+
+      <h2 class="text-3xl font-bold text-slate-950">
+        <%= waitingCount %>
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-2">
+        User kirim buku.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-[24px] border border-blue-100 shadow-sm p-5">
+      <p class="text-xs uppercase tracking-[0.18em] text-blue-600 font-bold mb-2">
+        Diterima
+      </p>
+
+      <h2 class="text-3xl font-bold text-slate-950">
+        <%= receivedCount %>
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-2">
+        Buku masuk admin.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-[24px] border border-indigo-100 shadow-sm p-5">
+      <p class="text-xs uppercase tracking-[0.18em] text-indigo-600 font-bold mb-2">
+        Dikirim
+      </p>
+
+      <h2 class="text-3xl font-bold text-slate-950">
+        <%= shippingCount %>
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-2">
+        Ke masing-masing user.
+      </p>
+    </div>
+
+    <div class="bg-slate-950 rounded-[24px] shadow-sm p-5 text-white">
+      <p class="text-xs uppercase tracking-[0.18em] text-white/40 font-bold mb-2">
+        Selesai
+      </p>
+
+      <h2 class="text-3xl font-bold">
+        <%= completedCount %>
+      </h2>
+
+      <p class="text-sm text-white/50 mt-2">
+        Barter selesai.
+      </p>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <% if (!transactionList || transactionList.length === 0) { %>
+    <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-10 text-center">
+      <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h11M18 7l-3-3M18 7l-3 3M17 17H6M6 17l3-3M6 17l3 3" />
+        </svg>
+      </div>
+
+      <h3 class="text-2xl font-bold text-slate-950 mb-2">
+        Belum Ada Transaksi Barter
+      </h3>
+
+      <p class="text-slate-500">
+        Transaksi akan muncul setelah ada tawaran barter yang diterima oleh user.
+      </p>
+    </div>
+  <% } else { %>
+
+    <div class="space-y-6">
+      <% transactionList.forEach((transaction) => { 
+        const status = transaction.admin_status || 'waiting_users_ship';
+
+        const bookA = transaction.bookA || null;
+        const bookB = transaction.bookB || null;
+
+        const bookAImage = getBookImage(bookA);
+        const bookBImage = getBookImage(bookB);
+
+        const canMarkReceived = status !== 'completed' && status !== 'cancelled';
+        const canShip = transaction.book_a_received_by_admin && transaction.book_b_received_by_admin && status !== 'shipping_to_users' && status !== 'completed' && status !== 'cancelled';
+        const canComplete = status === 'shipping_to_users';
+        const canCancel = status !== 'completed' && status !== 'cancelled';
+      %>
+
+        <div class="bg-white rounded-[30px] border border-slate-200 shadow-sm overflow-hidden">
+
+          <!-- CARD HEADER -->
+          <div class="p-5 md:p-6 border-b border-slate-100">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.2em] text-slate-400 font-bold mb-2">
+                  Transaksi #<%= transaction.id %>
+                </p>
+
+                <h2 class="text-2xl font-bold text-slate-950">
+                  <%= getStatusLabel(status) %>
+                </h2>
+              </div>
+
+              <div class="flex flex-wrap gap-3">
+                <span class="inline-flex items-center justify-center px-4 py-2 rounded-full border text-sm font-semibold <%= getStatusClass(status) %>">
+                  <%= getStatusLabel(status) %>
+                </span>
+
+                <span class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+                  User A: <%= transaction.user_a_confirmed_received ? 'Sudah Konfirmasi' : 'Belum Konfirmasi' %>
+                </span>
+
+                <span class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+                  User B: <%= transaction.user_b_confirmed_received ? 'Sudah Konfirmasi' : 'Belum Konfirmasi' %>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOOKS -->
+          <div class="p-5 md:p-6">
+            <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-5 items-stretch">
+
+              <!-- BOOK A -->
+              <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-4">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold">
+                    Buku A
+                  </p>
+
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold <%= transaction.book_a_received_by_admin ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-slate-100 text-slate-600' %>">
+                    <%= transaction.book_a_received_by_admin ? 'Diterima LiteraPlus' : 'Belum Diterima' %>
+                  </span>
+                </div>
+
+                <div class="flex gap-4">
+                  <a href="<%= bookA ? '/barter-books/' + bookA.id : '#' %>" class="w-28 h-36 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 flex items-center justify-center">
+                    <% if (bookAImage) { %>
+                      <img src="<%= bookAImage %>" alt="<%= bookA.title %>" class="w-full h-full object-cover">
+                    <% } else { %>
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17A2.5 2.5 0 014 14.5V5a2 2 0 012-2h14v14H6.5z" />
+                      </svg>
+                    <% } %>
+                  </a>
+
+                  <div class="min-w-0">
+                    <h3 class="text-xl font-bold text-slate-950 leading-snug">
+                      <%= bookA ? bookA.title : 'Buku tidak ditemukan' %>
+                    </h3>
+
+                    <p class="text-sm text-slate-500 mt-1 font-medium">
+                      <%= bookA ? (bookA.author || 'Penulis tidak diketahui') : '-' %>
+                    </p>
+
+                    <% if (bookA) { %>
+                      <div class="flex flex-wrap gap-2 mt-3">
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                          <%= bookA.category || 'Tanpa kategori' %>
+                        </span>
+
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                          <%= normalizeCondition(bookA.condition) %>
+                        </span>
+                      </div>
+                    <% } %>
+
+                    <% if (canMarkReceived && !transaction.book_a_received_by_admin) { %>
+                      <form action="/admin/barter-transactions/<%= transaction.id %>/book-a-received" method="POST" class="mt-4">
+                        <button type="submit" class="inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-slate-950 text-white text-sm font-semibold hover:bg-black transition">
+                          Tandai Diterima
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SWAP ICON -->
+              <div class="hidden xl:flex items-center justify-center">
+                <div class="w-12 h-12 rounded-full bg-slate-950 text-white flex items-center justify-center shadow-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h11M18 7l-3-3M18 7l-3 3M17 17H6M6 17l3-3M6 17l3 3" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- BOOK B -->
+              <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-4">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold">
+                    Buku B
+                  </p>
+
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold <%= transaction.book_b_received_by_admin ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-slate-100 text-slate-600' %>">
+                    <%= transaction.book_b_received_by_admin ? 'Diterima LiteraPlus' : 'Belum Diterima' %>
+                  </span>
+                </div>
+
+                <div class="flex gap-4">
+                  <a href="<%= bookB ? '/barter-books/' + bookB.id : '#' %>" class="w-28 h-36 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 flex items-center justify-center">
+                    <% if (bookBImage) { %>
+                      <img src="<%= bookBImage %>" alt="<%= bookB.title %>" class="w-full h-full object-cover">
+                    <% } else { %>
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17A2.5 2.5 0 014 14.5V5a2 2 0 012-2h14v14H6.5z" />
+                      </svg>
+                    <% } %>
+                  </a>
+
+                  <div class="min-w-0">
+                    <h3 class="text-xl font-bold text-slate-950 leading-snug">
+                      <%= bookB ? bookB.title : 'Buku tidak ditemukan' %>
+                    </h3>
+
+                    <p class="text-sm text-slate-500 mt-1 font-medium">
+                      <%= bookB ? (bookB.author || 'Penulis tidak diketahui') : '-' %>
+                    </p>
+
+                    <% if (bookB) { %>
+                      <div class="flex flex-wrap gap-2 mt-3">
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                          <%= bookB.category || 'Tanpa kategori' %>
+                        </span>
+
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                          <%= normalizeCondition(bookB.condition) %>
+                        </span>
+                      </div>
+                    <% } %>
+
+                    <% if (canMarkReceived && !transaction.book_b_received_by_admin) { %>
+                      <form action="/admin/barter-transactions/<%= transaction.id %>/book-b-received" method="POST" class="mt-4">
+                        <button type="submit" class="inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-slate-950 text-white text-sm font-semibold hover:bg-black transition">
+                          Tandai Diterima
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SHIPPING + ADMIN ACTIONS -->
+            <div class="mt-6 grid grid-cols-1 lg:grid-cols-[1fr_0.85fr] gap-5">
+
+              <!-- SHIPPING FORM -->
+              <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-5">
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-4">
+                  Pengiriman ke User
+                </p>
+
+                <form action="/admin/barter-transactions/<%= transaction.id %>/ship" method="POST" class="space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                        Resi ke User A
+                      </label>
+
+                      <input
+                        type="text"
+                        name="tracking_to_user_a"
+                        value="<%= transaction.tracking_to_user_a || '' %>"
+                        placeholder="Contoh: JNE123456"
+                        class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-slate-100"
+                      >
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                        Resi ke User B
+                      </label>
+
+                      <input
+                        type="text"
+                        name="tracking_to_user_b"
+                        value="<%= transaction.tracking_to_user_b || '' %>"
+                        placeholder="Contoh: JNT123456"
+                        class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-slate-100"
+                      >
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="inline-flex items-center justify-center px-5 py-3 rounded-full font-semibold transition <%= canShip ? 'bg-slate-950 text-white hover:bg-black' : 'bg-slate-100 text-slate-400 cursor-not-allowed' %>"
+                    <%= canShip ? '' : 'disabled' %>
+                  >
+                    Simpan Resi & Kirim
+                  </button>
+
+                  <% if (!transaction.book_a_received_by_admin || !transaction.book_b_received_by_admin) { %>
+                    <p class="text-xs text-slate-400">
+                      Kedua buku harus ditandai diterima dulu sebelum admin bisa input resi pengiriman.
+                    </p>
+                  <% } %>
+                </form>
+              </div>
+
+          
+                <!-- ACTIONS -->
+                <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-5">
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-4">
+                    Aksi Admin
+                </p>
+
+                <div class="space-y-3">
+
+                    <!-- Tandai Buku A Diterima -->
+                    <form action="/admin/barter-transactions/<%= transaction.id %>/book-a-received" method="POST">
+                    <button
+                        type="submit"
+                        class="w-full inline-flex items-center justify-center px-5 py-3 rounded-full font-semibold transition
+                        <%= (!transaction.book_a_received_by_admin && status !== 'completed' && status !== 'cancelled')
+                        ? 'bg-slate-950 text-white hover:bg-black'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed' %>"
+                        <%= (!transaction.book_a_received_by_admin && status !== 'completed' && status !== 'cancelled') ? '' : 'disabled' %>
+                    >
+                        <%= transaction.book_a_received_by_admin ? 'Buku A Sudah Diterima' : 'Tandai Buku A Diterima' %>
+                    </button>
+                    </form>
+
+                    <!-- Tandai Buku B Diterima -->
+                    <form action="/admin/barter-transactions/<%= transaction.id %>/book-b-received" method="POST">
+                    <button
+                        type="submit"
+                        class="w-full inline-flex items-center justify-center px-5 py-3 rounded-full font-semibold transition
+                        <%= (!transaction.book_b_received_by_admin && status !== 'completed' && status !== 'cancelled')
+                        ? 'bg-slate-950 text-white hover:bg-black'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed' %>"
+                        <%= (!transaction.book_b_received_by_admin && status !== 'completed' && status !== 'cancelled') ? '' : 'disabled' %>
+                    >
+                        <%= transaction.book_b_received_by_admin ? 'Buku B Sudah Diterima' : 'Tandai Buku B Diterima' %>
+                    </button>
+                    </form>
+
+                    <!-- Selesaikan Transaksi -->
+                    <form action="/admin/barter-transactions/<%= transaction.id %>/complete" method="POST">
+                    <button
+                        type="submit"
+                        class="w-full inline-flex items-center justify-center px-5 py-3 rounded-full font-semibold transition
+                        <%= status === 'shipping_to_users'
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed' %>"
+                        <%= status === 'shipping_to_users' ? '' : 'disabled' %>
+                    >
+                        Selesaikan Transaksi
+                    </button>
+                    </form>
+
+                    <!-- Batalkan Transaksi -->
+                    <form action="/admin/barter-transactions/<%= transaction.id %>/cancel" method="POST" onsubmit="return confirm('Yakin mau membatalkan transaksi barter ini?')">
+                    <button
+                        type="submit"
+                        class="w-full inline-flex items-center justify-center px-5 py-3 rounded-full font-semibold transition
+                        <%= (status !== 'completed' && status !== 'cancelled')
+                        ? 'bg-red-50 text-red-600 border border-red-100 hover:bg-red-100'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed' %>"
+                        <%= (status !== 'completed' && status !== 'cancelled') ? '' : 'disabled' %>
+                    >
+                        Batalkan Transaksi
+                    </button>
+                    </form>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-white border border-slate-200 p-4">
+                    <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-2">
+                    Catatan Flow
+                    </p>
+
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                    Admin menandai Buku A dan Buku B setelah diterima LiteraPlus. Setelah keduanya diterima, admin bisa input resi pengiriman. Tombol selesai aktif setelah status pengiriman berjalan.
+                    </p>
+                </div>
+                </div>
+
+                <div class="mt-5 rounded-2xl bg-white border border-slate-200 p-4">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-2">
+                    Catatan Flow
+                  </p>
+
+                  <p class="text-sm text-slate-500 leading-relaxed">
+                    Setelah admin menerima dua buku, admin bisa input resi pengiriman ke masing-masing user. Transaksi bisa diselesaikan setelah proses pengiriman berjalan.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      <% }) %>
+    </div>
+
+  <% } %>
+
+</section>
+
+<%- include('../partials-footer') %>

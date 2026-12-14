@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - LiteraPlus</title>
+
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f7f5f2;
+      color: #111827;
+    }
+
+    .soft-shadow {
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .soft-shadow-lg {
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .glass-light {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .border-soft {
+      border-color: rgba(17, 24, 39, 0.08);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+
+  <script>
+    async function verifyLiteraPlusSession() {
+      try {
+        const response = await fetch('/auth/session-status', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+
+        const data = await response.json();
+
+        if (!data.authenticated) {
+          window.location.replace('/login');
+        }
+      } catch (error) {
+        window.location.replace('/login');
+      }
+    }
+
+    window.addEventListener('pageshow', function () {
+      verifyLiteraPlusSession();
+    });
+
+    window.addEventListener('focus', function () {
+      verifyLiteraPlusSession();
+    });
+  </script>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+<%
+  const pageTitle = typeof title !== 'undefined' ? title : '';
+
+  const currentMember =
+    typeof authMember !== 'undefined' && authMember
+      ? authMember
+      : typeof user !== 'undefined' && user
+        ? user
+        : null;
+
+  const isAdmin =
+    currentMember && currentMember.role === 'admin';
+
+  const isAdminDashboardPage =
+    pageTitle === 'Admin Dashboard' ||
+    pageTitle.includes('Dashboard LiteraPlus');
+
+  const isAdminDonationPage =
+    pageTitle === 'Admin Donasi' ||
+    pageTitle.includes('Kelola Donasi');
+
+  const isAdminBarterPage =
+    pageTitle.includes('Admin Transaksi Barter') ||
+    pageTitle.includes('Kelola Transaksi Barter');
+
+  const isActivityPage =
+    pageTitle.includes('Aktivitas') ||
+    pageTitle.includes('Transaksi Barter');
+
+  const isLiteraSwapPage =
+    pageTitle.includes('LiteraSwap') ||
+    pageTitle.includes('Barter') ||
+    pageTitle.includes('Buku Barter') ||
+    pageTitle.includes('Tawaran');
+
+  const isMyBooksPage =
+    pageTitle.includes('Buku Barter Saya') ||
+    pageTitle.includes('Edit Buku Barter');
+
+  const isOffersPage =
+    pageTitle.includes('Tawaran');
+
+  const isRewardPage =
+    pageTitle.includes('Reward');
+
+  const isDonationPage =
+    pageTitle.includes('Donasi Buku');
+
+  const isPointPage =
+    pageTitle.includes('Poin Saya');
+
+  const laravelUrl =
+    typeof laravelAppUrl !== 'undefined'
+      ? laravelAppUrl
+      : (process.env.LARAVEL_APP_URL || 'http://127.0.0.1:8000');
+%>
+
+<header class="sticky top-0 z-50 border-b border-soft glass-light">
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="h-20 grid grid-cols-[auto_1fr_auto] items-center gap-4">
+
+      <a href="<%= isAdmin ? '/admin/dashboard' : '/dashboard' %>" class="flex items-center gap-3 shrink-0 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-[#111827] text-white flex items-center justify-center text-sm font-extrabold soft-shadow shrink-0">
+          L+
+        </div>
+
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-[0.22em] text-gray-400 font-semibold truncate">
+            Book Donation & Reward
+          </p>
+
+          <h1 class="text-lg md:text-xl font-extrabold text-gray-900 leading-none truncate">
+            LiteraPlus
+          </h1>
+        </div>
+      </a>
+
+      <% if (currentMember) { %>
+        <div class="hidden md:flex justify-center min-w-0">
+          <nav class="flex items-center gap-1 bg-white border border-soft rounded-full p-1.5 soft-shadow overflow-x-auto no-scrollbar max-w-full">
+            <% if (isAdmin) { %>
+              <a
+                href="/admin/dashboard"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isAdminDashboardPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Dashboard
+              </a>
+
+              <a
+                href="/admin/donations"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isAdminDonationPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Donasi
+              </a>
+
+              <a
+                href="/admin/barter-transactions"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isAdminBarterPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Admin Barter
+              </a>
+
+              <a
+                href="/barter-books"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isLiteraSwapPage && !isAdminBarterPage && !isActivityPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                LiteraSwap
+              </a>
+
+              <a
+                href="/activities"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isActivityPage && !isAdminBarterPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Aktivitas
+              </a>
+            <% } else { %>
+              <a
+                href="/dashboard"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isPointPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Poin Saya
+              </a>
+
+              <a
+                href="/donations"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isDonationPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Donasi Buku
+              </a>
+
+              <a
+                href="/rewards"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isRewardPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Reward
+              </a>
+
+              <a
+                href="/barter-books"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isLiteraSwapPage && !isMyBooksPage && !isOffersPage && !isActivityPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                LiteraSwap
+              </a>
+
+              <a
+                href="/activities"
+                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition <%= isActivityPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100' %>"
+              >
+                Aktivitas
+              </a>
+            <% } %>
+          </nav>
+        </div>
+      <% } else { %>
+        <div></div>
+      <% } %>
+
+      <div class="flex items-center justify-end gap-2 shrink-0">
+        <a
+          href="<%= laravelUrl %>"
+          class="hidden lg:inline-flex items-center justify-center px-4 md:px-5 py-2.5 rounded-full bg-white border border-soft text-gray-800 text-sm font-bold hover:bg-gray-50 transition soft-shadow whitespace-nowrap"
+        >
+          Kembali ke Toko
+        </a>
+
+        <% if (currentMember) { %>
+          <div class="hidden lg:flex items-center gap-2 px-3 py-2 rounded-full bg-white border border-soft soft-shadow">
+            <div class="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-black">
+              <%= currentMember.name ? currentMember.name.charAt(0).toUpperCase() : 'U' %>
+            </div>
+
+            <span class="text-sm font-extrabold text-gray-900 max-w-[120px] truncate">
+              <%= currentMember.name || 'User' %>
+            </span>
+
+            <% if (isAdmin) { %>
+              <span class="ml-1 px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-black uppercase">
+                Admin
+              </span>
+            <% } %>
+          </div>
+
+          <form action="/logout" method="POST" class="inline" onsubmit="sessionStorage.setItem('literaplus_logged_out', '1')">
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-red-50 border border-red-100 text-red-600 text-sm font-extrabold hover:bg-red-100 transition whitespace-nowrap"
+            >
+              Logout
+            </button>
+          </form>
+        <% } else { %>
+          <a
+            href="/login"
+            class="inline-flex items-center justify-center px-4 md:px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-extrabold hover:bg-gray-800 transition whitespace-nowrap"
+          >
+            Masuk
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (currentMember) { %>
+      <div class="md:hidden pb-4">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <% if (isAdmin) { %>
+            <a href="/admin/dashboard" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isAdminDashboardPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Dashboard
+            </a>
+
+            <a href="/admin/donations" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isAdminDonationPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Donasi
+            </a>
+
+            <a href="/admin/barter-transactions" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isAdminBarterPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Admin Barter
+            </a>
+
+            <a href="/barter-books" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isLiteraSwapPage && !isAdminBarterPage && !isActivityPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              LiteraSwap
+            </a>
+
+            <a href="/activities" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isActivityPage && !isAdminBarterPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Aktivitas
+            </a>
+          <% } else { %>
+            <a href="/dashboard" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isPointPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Poin Saya
+            </a>
+
+            <a href="/donations" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isDonationPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Donasi Buku
+            </a>
+
+            <a href="/rewards" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isRewardPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Reward
+            </a>
+
+            <a href="/barter-books" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isLiteraSwapPage && !isMyBooksPage && !isOffersPage && !isActivityPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              LiteraSwap
+            </a>
+
+            <a href="/my-barter-books" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isMyBooksPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Buku Saya
+            </a>
+
+            <a href="/barter-offers/incoming" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isOffersPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Tawaran
+            </a>
+
+            <a href="/activities" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold <%= isActivityPage ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-soft' %>">
+              Aktivitas
+            </a>
+          <% } %>
+
+          <a href="<%= laravelUrl %>" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-semibold bg-white text-gray-600 border border-soft">
+            Toko
+          </a>
+
+          <form action="/logout" method="POST" class="inline shrink-0">
+            <button type="submit" class="px-4 py-2 rounded-full text-sm whitespace-nowrap font-extrabold bg-red-50 text-red-600 border border-red-100">
+              Logout
+            </button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</header>
+
+<main class="flex-1 w-full">

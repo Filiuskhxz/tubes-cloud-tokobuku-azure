@@ -1,0 +1,322 @@
+<%- include('partials-header', { title: 'Poin Saya' }) %>
+
+<%
+  const dashboardData = typeof data !== 'undefined' && data ? data : {};
+
+  const member = typeof authMember !== 'undefined' && authMember ? authMember : {};
+
+  const stats = dashboardData.stats || {};
+  const histories = dashboardData.histories || [];
+
+  const totalPoints = dashboardData.total_points || 0;
+  const memberLevelText = dashboardData.member_level || 'Bronze';
+  const memberLevel = memberLevelText.toLowerCase();
+
+  const nextLevel = dashboardData.next_level || '-';
+  const currentBenefit = dashboardData.current_level_benefit || 'Belum ada benefit';
+  const pointsToNextLevel = dashboardData.points_to_next_level || 0;
+  const progressPercentage = dashboardData.progress_percentage || 0;
+  const safeProgress = Math.max(0, Math.min(progressPercentage, 100));
+
+  const levelMap = {
+    bronze: {
+      label: 'Bronze',
+      card: 'bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200',
+      badge: 'bg-amber-100 text-amber-800 border border-amber-200',
+      title: 'text-amber-900',
+      sub: 'text-amber-700',
+      iconWrap: 'bg-amber-100 text-amber-700',
+      progress: 'bg-gradient-to-r from-amber-500 to-orange-500',
+    },
+    silver: {
+      label: 'Silver',
+      card: 'bg-gradient-to-br from-slate-50 to-gray-100 border border-slate-200',
+      badge: 'bg-slate-200 text-slate-800 border border-slate-300',
+      title: 'text-slate-900',
+      sub: 'text-slate-700',
+      iconWrap: 'bg-slate-200 text-slate-700',
+      progress: 'bg-gradient-to-r from-slate-400 to-slate-600',
+    },
+    gold: {
+      label: 'Gold',
+      card: 'bg-gradient-to-br from-yellow-50 to-amber-100 border border-yellow-200',
+      badge: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
+      title: 'text-yellow-900',
+      sub: 'text-yellow-700',
+      iconWrap: 'bg-yellow-100 text-yellow-700',
+      progress: 'bg-gradient-to-r from-yellow-400 to-amber-500',
+    },
+    platinum: {
+      label: 'Platinum',
+      card: 'bg-gradient-to-br from-indigo-50 to-violet-100 border border-indigo-200',
+      badge: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+      title: 'text-indigo-900',
+      sub: 'text-indigo-700',
+      iconWrap: 'bg-indigo-100 text-indigo-700',
+      progress: 'bg-gradient-to-r from-indigo-500 to-violet-600',
+    }
+  };
+
+  const levelStyle = levelMap[memberLevel] || levelMap.bronze;
+%>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <div class="mb-8">
+    <p class="text-xs uppercase tracking-[0.24em] text-slate-400 font-bold mb-3">
+      Member Dashboard
+    </p>
+
+    <h1 class="text-4xl md:text-5xl font-black tracking-tight text-slate-950">
+      Halo, <%= member.name || 'Member' %>
+    </h1>
+
+    <p class="mt-3 text-slate-500 max-w-2xl text-base leading-relaxed">
+      Lihat perkembangan poin, level member, dan riwayat aktivitas reward kamu di satu tempat.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+
+    <div class="lg:col-span-2 bg-white rounded-[28px] border border-slate-200 shadow-sm p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-slate-500 font-medium">
+            Total Poin
+          </p>
+
+          <div class="mt-2 flex items-end gap-2">
+            <h2 class="text-5xl font-black text-slate-950 leading-none">
+              <%= totalPoints %>
+            </h2>
+
+            <span class="text-slate-500 font-semibold pb-1">
+              poin
+            </span>
+          </div>
+        </div>
+
+        <div class="px-4 py-3 rounded-2xl min-w-[120px] <%= levelStyle.card %>">
+          <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500 font-bold mb-1">
+            Level Saat Ini
+          </p>
+
+          <p class="text-lg font-extrabold <%= levelStyle.title %>">
+            <%= memberLevelText %>
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-8">
+        <div class="flex items-center justify-between text-sm font-medium mb-2">
+          <span class="text-slate-600">
+            Progress menuju level berikutnya
+          </span>
+
+          <span class="text-slate-900 font-bold">
+            <%= pointsToNextLevel %> poin lagi
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
+          <span><%= memberLevelText %> → <%= nextLevel %></span>
+          <span><%= safeProgress %>%</span>
+        </div>
+
+        <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+          <div
+            id="progress-bar"
+            data-progress="<%= safeProgress %>"
+            class="h-full rounded-full transition-all duration-500 <%= levelStyle.progress %>"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-[28px] shadow-sm p-6 <%= levelStyle.card %>">
+      <div class="flex items-center justify-between mb-5">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center <%= levelStyle.iconWrap %>">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l4.5 4 4.5-7 4.5 7L21 8l-2 10H5L3 8z" />
+          </svg>
+        </div>
+
+        <span class="px-3 py-1 rounded-full text-xs font-bold <%= levelStyle.badge %>">
+          <%= levelStyle.label %>
+        </span>
+      </div>
+
+      <p class="text-sm font-semibold text-slate-500 mb-2">
+        Benefit Member
+      </p>
+
+      <h3 class="text-3xl font-black <%= levelStyle.title %> mb-3">
+        <%= memberLevelText %>
+      </h3>
+
+      <p class="text-sm leading-relaxed <%= levelStyle.sub %>">
+        <%= currentBenefit %>
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+    <div class="bg-white rounded-[24px] border border-slate-200 shadow-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm font-medium text-slate-500">
+          Dari Barter
+        </p>
+
+        <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1 11H6L5 8z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 8a3 3 0 116 0" />
+          </svg>
+        </div>
+      </div>
+
+      <h4 class="text-4xl font-black text-slate-950">
+        <%= stats.points_from_purchase || 0 %>
+      </h4>
+    </div>
+
+    <div class="bg-white rounded-[24px] border border-slate-200 shadow-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm font-medium text-slate-500">
+          Dari Donasi
+        </p>
+
+        <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.5 8.7 5 6.5 5A3.5 3.5 0 003 8.5V18a3 3 0 013-3c2.2 0 4 .5 6 1.5V6.5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C13.5 5.5 15.3 5 17.5 5A3.5 3.5 0 0121 8.5V18a3 3 0 00-3-3c-2.2 0-4 .5-6 1.5V6.5z" />
+          </svg>
+        </div>
+      </div>
+
+      <h4 class="text-4xl font-black text-slate-950">
+        <%= stats.points_from_donation || 0 %>
+      </h4>
+    </div>
+
+    <div class="bg-white rounded-[24px] border border-slate-200 shadow-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm font-medium text-slate-500">
+          Poin Ditukar
+        </p>
+
+        <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2 7h20v5H2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7H8.5a2.5 2.5 0 110-5c2 0 3.5 2.5 3.5 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7h3.5a2.5 2.5 0 100-5c-2 0-3.5 2.5-3.5 5z" />
+          </svg>
+        </div>
+      </div>
+
+      <h4 class="text-4xl font-black text-slate-950">
+        <%= stats.redeemed_points || 0 %>
+      </h4>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+    <a href="/donations" class="block bg-white rounded-[24px] border border-slate-200 shadow-sm p-6 hover:shadow-md transition">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17A2.5 2.5 0 014 14.5V5a2 2 0 012-2h14v14H6.5z" />
+          </svg>
+        </div>
+
+        <div>
+          <h3 class="text-xl font-bold text-slate-950">
+            Donasi Buku
+          </h3>
+
+          <p class="text-slate-500 mt-1 leading-relaxed">
+            Donasikan buku layak baca dan dapatkan tambahan poin setelah disetujui.
+          </p>
+        </div>
+      </div>
+    </a>
+
+    <a href="/rewards" class="block bg-white rounded-[24px] border border-slate-200 shadow-sm p-6 hover:shadow-md transition">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2 7h20v5H2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7H8.5a2.5 2.5 0 110-5c2 0 3.5 2.5 3.5 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7h3.5a2.5 2.5 0 100-5c-2 0-3.5 2.5-3.5 5z" />
+          </svg>
+        </div>
+
+        <div>
+          <h3 class="text-xl font-bold text-slate-950">
+            Reward Exchange
+          </h3>
+
+          <p class="text-slate-500 mt-1 leading-relaxed">
+            Tukarkan poin kamu dengan voucher mitra yang tersedia.
+          </p>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-2xl font-bold text-slate-950">
+        Riwayat Poin
+      </h2>
+
+      <p class="text-slate-500 mt-1">
+        Semua aktivitas poin kamu tercatat di sini.
+      </p>
+    </div>
+
+    <% if (!histories || histories.length === 0) { %>
+      <div class="px-6 py-10 text-center text-slate-500">
+        Belum ada riwayat poin.
+      </div>
+    <% } else { %>
+      <div class="divide-y divide-slate-100">
+        <% histories.forEach((history) => { %>
+          <div class="px-6 py-5 flex items-start justify-between gap-4">
+            <div>
+              <p class="text-lg font-bold text-slate-950">
+                <%= history.source %>
+              </p>
+
+              <p class="text-slate-500 mt-1">
+                <%= history.description %>
+              </p>
+            </div>
+
+            <div class="text-right shrink-0">
+              <p class="text-xl font-black <%= history.points >= 0 ? 'text-emerald-600' : 'text-red-500' %>">
+                <%= history.points >= 0 ? '+' : '' %><%= history.points %> poin
+              </p>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+  const progressBar = document.getElementById('progress-bar');
+
+  if (progressBar) {
+    const progress = Number(progressBar.dataset.progress || 0);
+    progressBar.style.width = `${Math.max(0, Math.min(progress, 100))}%`;
+  }
+</script>
+
+<%- include('partials-footer') %>

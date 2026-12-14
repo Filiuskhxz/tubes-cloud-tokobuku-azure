@@ -1,0 +1,839 @@
+<%- include('../partials-header', { title: 'Aktivitas Saya' }) %>
+
+<%
+  const donationList = typeof donations !== 'undefined' && donations ? donations : [];
+  const barterList = typeof transactions !== 'undefined' && transactions ? transactions : [];
+
+  function formatDate(dateValue) {
+    if (!dateValue) return '-';
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+      return '-';
+    }
+
+    return date.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  function formatRupiah(value) {
+    return Number(value || 0).toLocaleString('id-ID');
+  }
+
+  function normalizeDonationStatus(status) {
+    const map = {
+      pending: 'Menunggu Verifikasi',
+      waiting: 'Menunggu Verifikasi',
+      approved: 'Donasi Diterima',
+      accepted: 'Donasi Diterima',
+      rejected: 'Donasi Ditolak',
+      completed: 'Selesai',
+    };
+
+    return map[status] || status || 'Menunggu Verifikasi';
+  }
+
+  function getDonationTitle(donation) {
+    return donation.book_title ||
+      donation.title ||
+      donation.bookTitle ||
+      donation.book_name ||
+      donation.bookName ||
+      donation.name ||
+      'Donasi Buku';
+  }
+
+  function getDonationPoint(donation) {
+    return Number(
+      donation.points ||
+      donation.point ||
+      donation.reward_points ||
+      donation.rewardPoints ||
+      donation.total_points ||
+      donation.totalPoints ||
+      0
+    );
+  }
+
+  function getDonationStatusClass(status) {
+    if (status === 'approved' || status === 'accepted' || status === 'completed') {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+    }
+
+    if (status === 'rejected') {
+      return 'bg-red-50 text-red-700 border-red-100';
+    }
+
+    return 'bg-amber-50 text-amber-700 border-amber-100';
+  }
+
+  function getPaymentStatusLabel(status) {
+    const map = {
+      unpaid: 'Fee Belum Dibayar',
+      paid: 'Fee Dibayar',
+      expired: 'Pembayaran Kedaluwarsa',
+      failed: 'Pembayaran Gagal',
+    };
+
+    return map[status] || 'Fee Belum Dibayar';
+  }
+
+  function getPaymentStatusClass(status) {
+    if (status === 'paid') {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+    }
+
+    if (status === 'failed' || status === 'expired') {
+      return 'bg-red-50 text-red-700 border-red-100';
+    }
+
+    return 'bg-amber-50 text-amber-700 border-amber-100';
+  }
+%>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+  <!-- HEADER -->
+  <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-6 md:p-7 mb-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+      <div>
+        <a href="/barter-books" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-950 transition mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Kembali ke LiteraSwap
+        </a>
+
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-400 font-bold mb-2">
+          User Activity Status
+        </p>
+
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-950">
+          Aktivitas Saya
+        </h1>
+
+        <p class="mt-3 text-slate-500 max-w-2xl leading-relaxed">
+          Pantau perkembangan donasi buku dan barter buku kamu dalam satu halaman.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <a href="/donations" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition shadow-sm">
+          Donasi Buku
+        </a>
+
+        <a href="/barter-books" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition shadow-sm">
+          LiteraSwap
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY + TAB FILTER -->
+  <div class="bg-white rounded-[26px] border border-slate-200 shadow-sm p-4 md:p-5 mb-7">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3">
+          <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-1">
+            Total Donasi
+          </p>
+
+          <p class="text-2xl font-bold text-slate-950">
+            <%= donationList.length %>
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3">
+          <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-1">
+            Total Barter
+          </p>
+
+          <p class="text-2xl font-bold text-slate-950">
+            <%= barterList.length %>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar bg-slate-50 border border-slate-100 rounded-full p-1.5">
+        <button
+          type="button"
+          data-tab-button="all"
+          class="activity-tab-btn whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-semibold transition bg-slate-950 text-white"
+        >
+          Semua
+        </button>
+
+        <button
+          type="button"
+          data-tab-button="donations"
+          class="activity-tab-btn whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-semibold transition text-slate-600 hover:bg-white"
+        >
+          Donasi Buku
+        </button>
+
+        <button
+          type="button"
+          data-tab-button="barter"
+          class="activity-tab-btn whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-semibold transition text-slate-600 hover:bg-white"
+        >
+          Barter Buku
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT -->
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="mb-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-5 py-4 text-sm font-semibold">
+      <%= success %>
+    </div>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 px-5 py-4 text-sm font-semibold">
+      <%= error %>
+    </div>
+  <% } %>
+
+  <!-- DONATION ACTIVITY -->
+  <div data-activity-section="donations" class="activity-section mb-9">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-400 font-bold mb-2">
+          Donation Status
+        </p>
+
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-950">
+          Status Donasi Buku
+        </h2>
+      </div>
+
+      <a href="/donations" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-950 transition">
+        Buat Donasi Baru
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+
+    <% if (!donationList || donationList.length === 0) { %>
+      <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-8">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+          <div>
+            <h3 class="text-xl font-bold text-slate-950 mb-2">
+              Belum Ada Riwayat Donasi
+            </h3>
+
+            <p class="text-slate-500 leading-relaxed">
+              Status donasi akan muncul di sini setelah kamu mengirim data donasi buku.
+            </p>
+          </div>
+
+          <a href="/donations" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition">
+            Donasi Buku
+          </a>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <% donationList.forEach((donation) => { 
+          const donationStatus = donation.status || donation.donation_status || 'pending';
+          const point = getDonationPoint(donation);
+        %>
+          <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-5 md:p-6">
+            <div class="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-2">
+                  Donasi Buku
+                </p>
+
+                <h3 class="text-xl font-bold text-slate-950 leading-snug">
+                  <%= getDonationTitle(donation) %>
+                </h3>
+
+                <p class="text-sm text-slate-500 font-medium mt-1">
+                  Diajukan pada <%= formatDate(donation.created_at || donation.createdAt) %>
+                </p>
+              </div>
+
+              <span class="inline-flex items-center justify-center px-3 py-1.5 rounded-full border text-xs font-semibold <%= getDonationStatusClass(donationStatus) %>">
+                <%= normalizeDonationStatus(donationStatus) %>
+              </span>
+            </div>
+
+            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-5">
+              <p class="text-xs uppercase tracking-[0.16em] text-slate-400 font-bold mb-3">
+                Progress Donasi
+              </p>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="rounded-2xl bg-white border border-slate-200 p-3">
+                  <div class="w-8 h-8 rounded-xl bg-slate-950 text-white flex items-center justify-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                  </div>
+
+                  <p class="text-xs font-semibold text-slate-950">
+                    Submit
+                  </p>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-slate-200 p-3">
+                  <div class="w-8 h-8 rounded-xl <%= donationStatus !== 'pending' && donationStatus !== 'waiting' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+                    </svg>
+                  </div>
+
+                  <p class="text-xs font-semibold text-slate-950">
+                    Verifikasi
+                  </p>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-slate-200 p-3">
+                  <div class="w-8 h-8 rounded-xl <%= donationStatus === 'approved' || donationStatus === 'accepted' || donationStatus === 'completed' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                  </div>
+
+                  <p class="text-xs font-semibold text-slate-950">
+                    Diterima
+                  </p>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-slate-200 p-3">
+                  <div class="w-8 h-8 rounded-xl <%= donationStatus === 'completed' || point > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+
+                  <p class="text-xs font-semibold text-slate-950">
+                    Poin Masuk
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3">
+                <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">
+                  Poin
+                </p>
+
+                <p class="text-lg font-bold text-slate-950">
+                  <%= point %> poin
+                </p>
+              </div>
+
+              <p class="text-sm text-slate-500 leading-relaxed">
+                <% if (donationStatus === 'pending' || donationStatus === 'waiting') { %>
+                  Donasi kamu sedang menunggu verifikasi admin.
+                <% } else if (donationStatus === 'rejected') { %>
+                  Donasi kamu ditolak. Silakan cek kembali informasi donasi.
+                <% } else if (donationStatus === 'approved' || donationStatus === 'accepted') { %>
+                  Donasi kamu diterima. Poin akan masuk setelah proses selesai.
+                <% } else { %>
+                  Donasi selesai dan poin sudah diproses.
+                <% } %>
+              </p>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- BARTER ACTIVITY -->
+  <div data-activity-section="barter" class="activity-section">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-400 font-bold mb-2">
+          Barter Status
+        </p>
+
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-950">
+          Status Barter Buku
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a href="/barter-offers/incoming" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition shadow-sm">
+          Tawaran Masuk
+        </a>
+
+        <a href="/barter-books" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition shadow-sm">
+          Cari Buku Barter
+        </a>
+      </div>
+    </div>
+
+    <% if (!barterList || barterList.length === 0) { %>
+      <div class="bg-white rounded-[28px] border border-slate-200 shadow-sm p-10 text-center">
+        <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h11M18 7l-3-3M18 7l-3 3M17 17H6M6 17l3-3M6 17l3 3" />
+          </svg>
+        </div>
+
+        <h3 class="text-2xl font-bold text-slate-950 mb-2">
+          Belum Ada Transaksi Barter
+        </h3>
+
+        <p class="text-slate-500 mb-6">
+          Transaksi barter akan muncul setelah salah satu tawaran diterima.
+        </p>
+
+        <a href="/barter-books" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition">
+          Cari Buku Barter
+        </a>
+      </div>
+    <% } else { %>
+
+      <div class="space-y-6">
+        <% barterList.forEach((transaction) => { 
+          const bookA = transaction.bookA;
+          const bookB = transaction.bookB;
+
+          const bookAImage = bookA && bookA.images && bookA.images.length > 0
+            ? normalizeImageUrl(bookA.images[0].image_url)
+            : null;
+
+          const bookBImage = bookB && bookB.images && bookB.images.length > 0
+            ? normalizeImageUrl(bookB.images[0].image_url)
+            : null;
+
+          const memberId = member ? Number(member.id || member.user_id) : null;
+
+          const isUserA = Number(transaction.user_a_id) === memberId;
+          const isUserB = Number(transaction.user_b_id) === memberId;
+
+          const myBook = isUserA ? bookA : bookB;
+          const partnerBook = isUserA ? bookB : bookA;
+
+          const myBookImage = isUserA ? bookAImage : bookBImage;
+          const partnerBookImage = isUserA ? bookBImage : bookAImage;
+
+          const myConfirmed = isUserA ? transaction.user_a_confirmed_received : transaction.user_b_confirmed_received;
+          const partnerConfirmed = isUserA ? transaction.user_b_confirmed_received : transaction.user_a_confirmed_received;
+
+          const myTracking = isUserA ? transaction.tracking_to_user_a : transaction.tracking_to_user_b;
+
+          const adminStatus = transaction.admin_status || 'waiting_payment';
+          const paymentStatus = transaction.payment_status || 'unpaid';
+          const serviceFee = transaction.service_fee || 5000;
+          const isPaymentPaid = paymentStatus === 'paid';
+
+          const canConfirmReceived = adminStatus === 'shipping_to_users' && isPaymentPaid && !myConfirmed;
+        %>
+
+          <div class="bg-white rounded-[30px] border border-slate-200 shadow-sm overflow-hidden">
+
+            <div class="p-5 md:p-6 border-b border-slate-100">
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.2em] text-slate-400 font-bold mb-2">
+                    Status Transaksi Barter
+                  </p>
+
+                  <h3 class="text-2xl font-bold text-slate-950">
+                    <%= normalizeStatus(adminStatus) %>
+                  </h3>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <span class="inline-flex items-center justify-center px-4 py-2 rounded-full border text-sm font-semibold <%= getPaymentStatusClass(paymentStatus) %>">
+                    <%= getPaymentStatusLabel(paymentStatus) %>
+                  </span>
+
+                  <span class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-950 text-white text-sm font-semibold">
+                    ID Transaksi #<%= transaction.id %>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 md:p-6">
+
+              <!-- SERVICE FEE CARD -->
+              <% if (!isPaymentPaid) { %>
+                <div class="mb-6 rounded-[24px] bg-amber-50 border border-amber-100 p-5">
+                  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                      <p class="text-xs uppercase tracking-[0.18em] text-amber-600 font-bold mb-2">
+                        Biaya Layanan Barter
+                      </p>
+
+                      <h4 class="text-2xl font-extrabold text-amber-800">
+                        Rp<%= formatRupiah(serviceFee) %>
+                      </h4>
+
+                      <p class="text-sm text-amber-700 mt-2 leading-relaxed">
+                        Biaya ini digunakan untuk layanan verifikasi buku, pengelolaan transaksi, dan operasional LiteraSwap.
+                        Bayar biaya layanan agar proses barter bisa dilanjutkan ke tahap pengiriman buku ke LiteraPlus.
+                      </p>
+                    </div>
+
+                    <form action="/barter-transactions/<%= transaction.id %>/pay-service-fee" method="POST" class="shrink-0">
+                      <button
+                        type="submit"
+                        class="w-full lg:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full bg-slate-950 text-white text-sm font-bold hover:bg-black transition"
+                      >
+                        Bayar Biaya Layanan
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="mb-6 rounded-[24px] bg-emerald-50 border border-emerald-100 p-5">
+                  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                      <p class="text-xs uppercase tracking-[0.18em] text-emerald-600 font-bold mb-2">
+                        Biaya Layanan Barter
+                      </p>
+
+                      <h4 class="text-2xl font-extrabold text-emerald-800">
+                        Rp<%= formatRupiah(serviceFee) %>
+                      </h4>
+
+                      <p class="text-sm text-emerald-700 mt-2 leading-relaxed">
+                        Biaya layanan sudah dibayar melalui <span class="font-bold"><%= transaction.payment_method || 'simulation' %></span>.
+                        Proses barter dapat dilanjutkan.
+                      </p>
+                    </div>
+
+                    <% if (transaction.payment_reference) { %>
+                      <div class="rounded-2xl bg-white border border-emerald-100 px-4 py-3">
+                        <p class="text-xs uppercase tracking-[0.16em] text-emerald-600 font-bold mb-1">
+                          Referensi
+                        </p>
+
+                        <p class="text-sm font-bold text-emerald-800">
+                          <%= transaction.payment_reference %>
+                        </p>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+              <% } %>
+
+              <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-5 items-stretch">
+
+                <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-4">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-4">
+                    Buku Kamu
+                  </p>
+
+                  <div class="flex gap-4">
+                    <div class="w-28 h-36 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 flex items-center justify-center">
+                      <% if (myBookImage) { %>
+                        <img src="<%= myBookImage %>" alt="<%= myBook ? myBook.title : 'Buku' %>" class="w-full h-full object-cover">
+                      <% } else { %>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17A2.5 2.5 0 014 14.5V5a2 2 0 012-2h14v14H6.5z" />
+                        </svg>
+                      <% } %>
+                    </div>
+
+                    <div class="min-w-0">
+                      <h3 class="text-xl font-bold text-slate-950 leading-snug">
+                        <%= myBook ? myBook.title : 'Buku tidak ditemukan' %>
+                      </h3>
+
+                      <p class="text-sm text-slate-500 mt-1 font-medium">
+                        <%= myBook ? (myBook.author || 'Penulis tidak diketahui') : '-' %>
+                      </p>
+
+                      <% if (myBook) { %>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                            <%= myBook.category %>
+                          </span>
+
+                          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                            <%= normalizeCondition(myBook.condition) %>
+                          </span>
+                        </div>
+                      <% } %>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="hidden xl:flex items-center justify-center">
+                  <div class="w-12 h-12 rounded-full bg-slate-950 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h11M18 7l-3-3M18 7l-3 3M17 17H6M6 17l3-3M6 17l3 3" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="rounded-[24px] bg-slate-50 border border-slate-100 p-4">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-4">
+                    Buku yang Akan Kamu Terima
+                  </p>
+
+                  <div class="flex gap-4">
+                    <div class="w-28 h-36 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 flex items-center justify-center">
+                      <% if (partnerBookImage) { %>
+                        <img src="<%= partnerBookImage %>" alt="<%= partnerBook ? partnerBook.title : 'Buku' %>" class="w-full h-full object-cover">
+                      <% } else { %>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17A2.5 2.5 0 014 14.5V5a2 2 0 012-2h14v14H6.5z" />
+                        </svg>
+                      <% } %>
+                    </div>
+
+                    <div class="min-w-0">
+                      <h3 class="text-xl font-bold text-slate-950 leading-snug">
+                        <%= partnerBook ? partnerBook.title : 'Buku tidak ditemukan' %>
+                      </h3>
+
+                      <p class="text-sm text-slate-500 mt-1 font-medium">
+                        <%= partnerBook ? (partnerBook.author || 'Penulis tidak diketahui') : '-' %>
+                      </p>
+
+                      <% if (partnerBook) { %>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                            <%= partnerBook.category %>
+                          </span>
+
+                          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+                            <%= normalizeCondition(partnerBook.condition) %>
+                          </span>
+                        </div>
+                      <% } %>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="mt-6 rounded-[24px] bg-slate-50 border border-slate-100 p-5">
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold mb-4">
+                  Progress Pengiriman
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                  <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-xl <%= isPaymentPaid ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 10v2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+
+                    <p class="text-sm font-semibold text-slate-950">
+                      Bayar Fee
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Biaya layanan barter dibayar sebelum proses lanjut.
+                    </p>
+                  </div>
+
+                  <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-xl <%= isPaymentPaid && adminStatus !== 'cancelled' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+
+                    <p class="text-sm font-semibold text-slate-950">
+                      Kirim ke LiteraPlus
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Kedua user mengirim buku ke alamat LiteraPlus.
+                    </p>
+                  </div>
+
+                  <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-xl <%= transaction.book_a_received_by_admin || transaction.book_b_received_by_admin ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+
+                    <p class="text-sm font-semibold text-slate-950">
+                      Diterima Admin
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Admin memeriksa buku yang sudah masuk.
+                    </p>
+                  </div>
+
+                  <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-xl <%= adminStatus === 'shipping_to_users' || adminStatus === 'completed' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v10H3z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4l3 3v4h-7z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z" />
+                      </svg>
+                    </div>
+
+                    <p class="text-sm font-semibold text-slate-950">
+                      Dikirim ke User
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                      LiteraPlus mengirim buku ke masing-masing user.
+                    </p>
+                  </div>
+
+                  <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-xl <%= adminStatus === 'completed' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400' %> flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+
+                    <p class="text-sm font-semibold text-slate-950">
+                      Selesai
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Kedua user mengonfirmasi buku sudah diterima.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-6 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4 items-end">
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4">
+                  <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">
+                    Instruksi Pengiriman
+                  </p>
+
+                  <% if (!isPaymentPaid || adminStatus === 'waiting_payment') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Transaksi barter sudah dibuat, tetapi proses pengiriman belum bisa dilanjutkan.
+                      Silakan bayar biaya layanan sebesar
+                      <span class="font-semibold text-slate-950">
+                        Rp<%= formatRupiah(serviceFee) %>
+                      </span>
+                      terlebih dahulu.
+                    </p>
+                  <% } else if (adminStatus === 'waiting_users_ship') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Biaya layanan sudah dibayar. Silakan kirim buku kamu ke alamat LiteraPlus. Setelah buku diterima dan diverifikasi admin, status transaksi akan diperbarui.
+                    </p>
+                  <% } else if (adminStatus === 'received_one_book') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Salah satu buku sudah diterima LiteraPlus. Transaksi akan lanjut setelah kedua buku diterima.
+                    </p>
+                  <% } else if (adminStatus === 'received_both_books') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Kedua buku sudah diterima LiteraPlus. Admin akan mengirimkan buku ke alamat masing-masing user.
+                    </p>
+                  <% } else if (adminStatus === 'shipping_to_users') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Buku sedang dikirim ke alamat kamu.
+                      <% if (myTracking) { %>
+                        Nomor resi kamu: <span class="font-semibold text-slate-950"><%= myTracking %></span>.
+                      <% } %>
+                    </p>
+                  <% } else if (adminStatus === 'completed') { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Transaksi barter selesai. Kedua user sudah mengonfirmasi penerimaan buku.
+                    </p>
+                  <% } else { %>
+                    <p class="text-slate-600 leading-relaxed">
+                      Status transaksi: <%= normalizeStatus(adminStatus) %>.
+                    </p>
+                  <% } %>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 lg:justify-end">
+                  <span class="inline-flex items-center justify-center px-4 py-3 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+                    Kamu: <%= myConfirmed ? 'Sudah Konfirmasi' : 'Belum Konfirmasi' %>
+                  </span>
+
+                  <span class="inline-flex items-center justify-center px-4 py-3 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+                    Partner: <%= partnerConfirmed ? 'Sudah Konfirmasi' : 'Belum Konfirmasi' %>
+                  </span>
+
+                  <% if (!isPaymentPaid) { %>
+                    <button
+                      type="button"
+                      disabled
+                      class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-100 text-slate-400 font-semibold cursor-not-allowed"
+                    >
+                      Bayar Fee Dulu
+                    </button>
+                  <% } else if (canConfirmReceived) { %>
+                    <form action="/barter-transactions/<%= transaction.id %>/confirm-received" method="POST">
+                      <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full bg-slate-950 text-white font-semibold hover:bg-black transition">
+                        Konfirmasi Diterima
+                      </button>
+                    </form>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        <% }) %>
+      </div>
+
+    <% } %>
+  </div>
+
+</section>
+
+<script>
+  const tabButtons = document.querySelectorAll('[data-tab-button]');
+  const activitySections = document.querySelectorAll('[data-activity-section]');
+
+  function setActivityTab(tabName) {
+    activitySections.forEach((section) => {
+      const sectionName = section.dataset.activitySection;
+
+      if (tabName === 'all' || tabName === sectionName) {
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+    });
+
+    tabButtons.forEach((button) => {
+      const isActive = button.dataset.tabButton === tabName;
+
+      if (isActive) {
+        button.classList.add('bg-slate-950', 'text-white');
+        button.classList.remove('text-slate-600', 'hover:bg-white');
+      } else {
+        button.classList.remove('bg-slate-950', 'text-white');
+        button.classList.add('text-slate-600', 'hover:bg-white');
+      }
+    });
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tabName);
+    window.history.replaceState({}, '', url);
+  }
+
+  tabButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      setActivityTab(button.dataset.tabButton);
+    });
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const initialTab = params.get('tab');
+
+  if (['all', 'donations', 'barter'].includes(initialTab)) {
+    setActivityTab(initialTab);
+  }
+</script>
+
+<%- include('../partials-footer') %>

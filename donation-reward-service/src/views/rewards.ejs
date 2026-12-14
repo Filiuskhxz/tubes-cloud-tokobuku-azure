@@ -1,0 +1,139 @@
+<%- include('partials-header', { title, user, userQuery }) %>
+
+<section class="py-10 md:py-14">
+  <div class="max-w-7xl mx-auto px-4 md:px-6">
+
+    <div class="mb-10">
+      <p class="text-sm font-semibold tracking-[0.18em] uppercase text-gray-400">
+        Reward Exchange
+      </p>
+
+      <h1 class="mt-3 text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">
+        Tukarkan Poin dengan Buku
+      </h1>
+
+      <p class="mt-3 max-w-2xl text-gray-600 text-base md:text-lg leading-relaxed">
+        Pilih buku reward yang tersedia dan tukarkan dengan poin yang sudah kamu kumpulkan.
+      </p>
+    </div>
+
+    <% if (success) { %>
+      <div class="mb-6 bg-green-50 border border-green-200 text-green-700 px-5 py-4 rounded-2xl text-sm font-semibold">
+        <%= success %>
+      </div>
+    <% } %>
+
+    <% if (error) { %>
+      <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-2xl text-sm font-semibold">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <div class="bg-white rounded-[28px] border border-soft soft-shadow p-7 md:p-8 mb-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div>
+          <p class="text-sm font-semibold text-gray-500">
+            Total Poin Kamu
+          </p>
+
+          <div class="flex items-end gap-3 mt-2">
+            <h2 class="text-5xl md:text-6xl font-extrabold text-gray-900">
+              <%= pointData.total_points || 0 %>
+            </h2>
+
+            <span class="text-gray-500 font-semibold pb-2">
+              poin
+            </span>
+          </div>
+        </div>
+
+        <a href="/dashboard?<%= userQuery %>" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-gray-900 text-white font-semibold hover:bg-gray-800 transition">
+          Lihat Poin Saya
+        </a>
+      </div>
+    </div>
+
+    <% if (!rewardBooks || rewardBooks.length === 0) { %>
+      <div class="bg-white rounded-[28px] border border-soft soft-shadow p-10 text-center">
+        <div class="text-4xl mb-4">
+          🎁
+        </div>
+
+        <h3 class="text-xl font-bold text-gray-900 mb-2">
+          Belum Ada Reward
+        </h3>
+
+        <p class="text-gray-500">
+          Data reward book belum tersedia di database microservice.
+        </p>
+      </div>
+    <% } else { %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+        <% rewardBooks.forEach(book => { 
+          const canRedeem = pointData.total_points >= book.required_points && book.stock > 0;
+          const bookImage = book.image_url || book.cover_url || book.image || null;
+        %>
+
+          <div class="bg-white rounded-[28px] border border-soft soft-shadow overflow-hidden hover:-translate-y-1 transition">
+            
+            <div class="aspect-[4/4.8] bg-[#f3f4f6] overflow-hidden flex items-center justify-center">
+              <% if (bookImage) { %>
+                <img
+                  src="<%= bookImage %>"
+                  alt="<%= book.title %>"
+                  class="w-full h-full object-cover"
+                  onerror="this.onerror=null; this.parentElement.innerHTML='<div class=&quot;w-24 h-32 rounded-2xl bg-white border border-gray-100 soft-shadow flex items-center justify-center text-4xl&quot;>📚</div>';"
+                >
+              <% } else { %>
+                <div class="w-24 h-32 rounded-2xl bg-white border border-gray-100 soft-shadow flex items-center justify-center text-4xl">
+                  📚
+                </div>
+              <% } %>
+            </div>
+
+            <div class="p-5">
+              <h3 class="text-lg font-bold text-gray-900 leading-snug">
+                <%= book.title %>
+              </h3>
+
+              <p class="text-sm text-gray-500 mt-1">
+                <%= book.author || '-' %>
+              </p>
+
+              <div class="flex items-center justify-between mt-4 mb-5">
+                <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-gray-100 text-gray-800 text-sm font-semibold">
+                  <%= book.required_points %> poin
+                </span>
+
+                <span class="text-xs text-gray-400 font-medium">
+                  Stok <%= book.stock %>
+                </span>
+              </div>
+
+              <% if (canRedeem) { %>
+                <form action="/rewards/redeem" method="POST">
+                  <input type="hidden" name="user_id" value="<%= user.user_id %>">
+                  <input type="hidden" name="name" value="<%= user.name %>">
+                  <input type="hidden" name="email" value="<%= user.email %>">
+                  <input type="hidden" name="reward_book_id" value="<%= book.id %>">
+
+                  <button type="submit" class="w-full py-3 rounded-full bg-gray-900 text-white font-semibold hover:bg-gray-800 transition">
+                    Tukar Sekarang
+                  </button>
+                </form>
+              <% } else { %>
+                <button disabled class="w-full py-3 rounded-full bg-gray-100 text-gray-400 font-semibold cursor-not-allowed">
+                  <%= book.stock <= 0 ? 'Stok Habis' : 'Poin Belum Cukup' %>
+                </button>
+              <% } %>
+            </div>
+          </div>
+
+        <% }) %>
+      </div>
+    <% } %>
+
+  </div>
+</section>
+
+<%- include('partials-footer') %>

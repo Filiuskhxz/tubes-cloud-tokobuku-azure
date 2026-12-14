@@ -1,0 +1,16 @@
+﻿# Secrets & Environment (NEVER COMMIT)
+.env
+.env.*
+*.pem
+*.key
+*.log
+
+# Dependencies & Build artifacts
+/project-laravel/vendor/
+/project-laravel/node_modules/
+/project-laravel/public/build/
+/project-laravel/public/storage
+/project-laravel/storage/logs/*
+/donation-reward-service/node_modules/
+.DS_Store
+Thumbs.db
